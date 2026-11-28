@@ -8,12 +8,15 @@ I built it because in CX analytics the same questions keep coming up, like "does
 customer with an unresolved complaint count as dissatisfied?", and the answer depends on
 the company's own definitions, not general knowledge. All data is made up (a fictional bank).
 
+![Metric Copilot answering a question with its sources](docs/Screenshot.png)
+
 ## How it works
 - `ingest.py` splits the 9 docs into chunks, embeds them with Gemini (`gemini-embedding-001`)
   and saves the vectors to `index/`.
 - `search.py` embeds the question and ranks chunks by cosine similarity, in plain numpy.
 - `rag.py` gives the top 3 chunks to Gemini with instructions to answer only from them
   and cite the file.
+- `api.py` serves it through FastAPI: a web page at `/` and a JSON endpoint at `/ask`.
 - `evaluate.py` scores the whole thing against a question set.
 
 ## Results
@@ -36,6 +39,9 @@ It also invented a "Card Management" journey. With the docs it got both right.
 - I started with Chroma, but its local embedding runtime crashed on my machine
   (Python 3.14). With nine documents a numpy matrix is enough; for a real corpus I'd use
   a vector database.
+- Search always returns the closest documents, even for off-topic questions. The refusal
+  has to come from the model's instructions, which is why the page still lists documents
+  when it says a question isn't covered.
 
 ## Run it
 ```
@@ -44,10 +50,30 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 copy .env.example .env        # add a free Gemini API key
 python src/ingest.py
+python -m uvicorn api:app --app-dir src --reload
+```
+Then open http://127.0.0.1:8000. Tested on Windows with Python 3.14.
+
+Other entry points:
+```
 python src/rag.py "Are dormant accounts counted as attrition?"
 python src/evaluate.py eval/eval_hard.csv
+python -m pytest -q
 ```
 
+## API
+`POST /ask` with `{"question": "Are dormant accounts counted as attrition?"}` returns:
+```
+{"answer": "Dormant accounts are not counted as attrition until they are formally closed. [kpi_attrition.md]",
+ "sources": [{"file": "kpi_attrition.md", "score": 0.767},
+             {"file": "kpi_nps.md", "score": 0.597},
+             {"file": "kpi_dissatisfaction.md", "score": 0.578}],
+ "latency_ms": 6615}
+```
+About 5 of those 6.6 seconds are deliberate pauses for the free-tier rate limit; model time
+is around 1.5s. Interactive docs are at `/docs`. The tests mock the RAG call, so they run
+without hitting Gemini.
+
 ## Next
-Hybrid (keyword + vector) search for the near-ties, a FastAPI endpoint, and a CI check
-that fails if the hit rate drops.
+Hybrid (keyword + vector) search for the near-ties, a CI check that fails if the hit rate
+drops, and a public deployment with a rate limit so visitors can't exhaust the API quota.

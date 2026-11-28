@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CX Metric Copilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF2F4; --ink: #1E2B3C; --muted: #5B6B7D; --rule: #C7D1DA;
+    --accent: #1F6F5C; --accent-soft: #DCEBE6;
+    --refusal: #7A5200; --error: #9E3434;
+    --ui: "Public Sans", system-ui, "Segoe UI", sans-serif;
+    --text: "Source Serif 4", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--ui); }
+  .page { max-width: 44rem; margin: 0 auto; padding: 3.5rem 1.25rem 2rem; }
+
+  h1 { font-weight: 600; font-size: 1.75rem; letter-spacing: -0.01em; margin: 0 0 .5rem; }
+  .intro p { margin: 0; color: var(--muted); max-width: 36rem; }
+
+  .ask { margin-top: 2.25rem; }
+  .ask label { display: block; font-weight: 500; margin-bottom: .5rem; }
+  .ask-row { display: flex; gap: .75rem; align-items: stretch; }
+  textarea { flex: 1; resize: vertical; min-height: 3.2rem; padding: .75rem .9rem; font: inherit;
+             color: inherit; background: #fff; border: 1px solid var(--rule); border-radius: 6px; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  button { font: inherit; }
+  #ask-btn { padding: 0 1.4rem; border: 0; border-radius: 6px; background: var(--accent);
+             color: #fff; font-weight: 600; cursor: pointer; }
+  #ask-btn:disabled { opacity: .6; cursor: progress; }
+  #ask-btn:focus-visible, .example:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .hint { margin: .9rem 0 0; color: var(--muted); font-size: .9rem; line-height: 1.9; }
+  .example { background: none; border: 0; padding: 0; margin-right: .9rem; color: var(--ink); cursor: pointer;
+             font-size: .9rem; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+  .example:hover { text-decoration-color: var(--accent); }
+
+  .result { margin-top: 2.5rem; }
+  .answer { font-family: var(--text); font-size: 1.25rem; line-height: 1.6;
+            padding: .25rem 0 .25rem 1.25rem; border-left: 3px solid var(--accent); }
+  .answer p { margin: 0 0 .4rem; }
+  .cite { font-family: var(--ui); font-size: .8rem; font-weight: 500; color: var(--accent);
+          background: var(--accent-soft); padding: .1rem .45rem; border-radius: 4px; white-space: nowrap; margin-left: .25rem; }
+  .answer.refused { border-color: var(--refusal); }
+  .refusal-title { font-family: var(--ui); font-size: 1rem; font-weight: 600; color: var(--refusal); }
+  .answer.error { border-color: var(--error); font-family: var(--ui); font-size: 1rem; color: var(--error); }
+
+  .sources { margin-top: 2rem; }
+  .sources h2 { font-size: 1rem; font-weight: 600; margin: 0; }
+  .sources-note { margin: .2rem 0 .9rem; color: var(--muted); font-size: .9rem; }
+  .sources ol { list-style: none; margin: 0; padding: 0; }
+  .sources li { display: grid; grid-template-columns: minmax(0, 15rem) 1fr 3.5rem; gap: .9rem; align-items: center;
+                padding: .45rem 0; border-top: 1px solid var(--rule); font-size: .92rem; }
+  .sources li:last-child { border-bottom: 1px solid var(--rule); }
+  .file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file em { font-style: normal; font-size: .8rem; color: var(--accent); margin-left: .35rem; }
+  .bar { height: .5rem; background: #DDE4EA; border-radius: 999px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--muted); border-radius: inherit; }
+  li.used .bar span { background: var(--accent); }
+  li.used .file { font-weight: 600; }
+  .score { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .margin-note { margin: .8rem 0 0; font-size: .9rem; color: var(--refusal); }
+
+  .meta { margin-top: 1.5rem; font-size: .85rem; color: var(--muted); }
+  footer { margin-top: 4rem; font-size: .85rem; color: var(--muted); }
+  footer a { color: inherit; }
+
+  @media (max-width: 560px) {
+    .ask-row { flex-direction: column; }
+    #ask-btn { padding: .8rem; }
+    .sources li { grid-template-columns: 1fr 3.5rem; }
+    .bar { grid-column: 1 / -1; order: 3; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <h1>CX Metric Copilot</h1>
+    <p>Ask how a customer-experience metric is defined. Answers come only from the Aurora Bank
+       metric documents, and name the document they used.</p>
+  </header>
+
+  <form id="ask-form" class="ask">
+    <label for="question">Your question</label>
+    <div class="ask-row">
+      <textarea id="question" rows="2" maxlength="500" required
+        placeholder="Is a polite customer with an unresolved issue counted as dissatisfied?"></textarea>
+      <button type="submit" id="ask-btn">Ask</button>
+    </div>
+    <p class="hint">Or try:
+      <button type="button" class="example">Are dormant accounts counted as attrition?</button>
+      <button type="button" class="example">Which journey do card PIN issues belong to?</button>
+      <button type="button" class="example">Can we average CSAT and NPS into one score?</button>
+      <button type="button" class="example">Who is the CEO of Aurora Bank?</button>
+    </p>
+  </form>
+
+  <section id="result" class="result" aria-live="polite" hidden>
+    <div id="answer" class="answer"></div>
+    <div id="sources" class="sources">
+      <h2>Documents checked</h2>
+      <p class="sources-note">How close each document is to your question. Higher is closer.</p>
+      <ol id="source-list"></ol>
+      <p id="margin-note" class="margin-note" hidden></p>
+    </div>
+    <p id="meta" class="meta"></p>
+  </section>
+
+  <footer>Synthetic data for a fictional bank. Built with Gemini, numpy and FastAPI.
+    <a href="/docs">API reference</a></footer>
+</main>
+
+<script>
+  const form = document.getElementById("ask-form");
+  const input = document.getElementById("question");
+  const btn = document.getElementById("ask-btn");
+  const result = document.getElementById("result");
+  const answerEl = document.getElementById("answer");
+  const sourcesBox = document.getElementById("sources");
+  const list = document.getElementById("source-list");
+  const marginNote = document.getElementById("margin-note");
+  const meta = document.getElementById("meta");
+
+  const esc = s => s.replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  document.querySelectorAll(".example").forEach(b =>
+    b.addEventListener("click", () => { input.value = b.textContent; form.requestSubmit(); }));
+
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+  });
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const question = input.value.trim();
+    if (question.length < 3) return showError("Type a question of at least 3 characters.");
+    btn.disabled = true;
+    btn.textContent = "Asking…";
+    try {
+      const res = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      if (res.status === 422) return showError("Questions need to be between 3 and 500 characters.");
+      if (!res.ok) return showError("The model didn't answer, usually because the free-tier limit was reached. Try again in a minute.");
+      render(await res.json());
+    } catch {
+      showError("Can't reach the server. Check that uvicorn is still running.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Ask";
+    }
+  });
+
+  function render(data) {
+    const text = data.answer.trim();
+    const refused = /^i don.t know/i.test(text);
+    const cited = (text.match(/\[([^\]]+\.md)\]/) || [])[1];
+
+    answerEl.className = "answer" + (refused ? " refused" : "");
+    answerEl.innerHTML = refused
+      ? "<p class='refusal-title'>Not covered by the metric documents</p>" +
+        "<p>None of the documents answer this, so the copilot doesn't guess.</p>"
+      : "<p>" + esc(text).replace(/\[([^\]]+\.md)\]/g, "<span class='cite'>$1</span>") + "</p>";
+
+    list.innerHTML = data.sources.map(s => {
+      const width = Math.max(4, Math.min(100, (s.score - 0.5) / 0.5 * 100));
+      const used = s.file === cited;
+      return `<li class="${used ? "used" : ""}">
+        <span class="file">${esc(s.file)}${used ? " <em>cited</em>" : ""}</span>
+        <span class="bar" aria-hidden="true"><span style="width:${width}%"></span></span>
+        <span class="score">${s.score.toFixed(3)}</span>
+      </li>`;
+    }).join("");
+
+    const gap = data.sources.length > 1 ? data.sources[0].score - data.sources[1].score : 1;
+    marginNote.hidden = refused || gap >= 0.02;
+    marginNote.textContent = `Close call: the top two documents scored only ${gap.toFixed(3)} apart.`;
+    meta.textContent = `Answered in ${(data.latency_ms / 1000).toFixed(1)} s, about 5 s of which is a free-tier pause.`;
+    
+    document.querySelector(".sources-note").textContent = refused
+      ? "Search always returns the closest documents, even when none of them is relevant."
+      : "How close each document is to your question. Higher is closer.";
+    
+    sourcesBox.hidden = false;
+    result.hidden = false;
+  }
+
+  function showError(message) {
+    answerEl.className = "answer error";
+    answerEl.innerHTML = "<p>" + esc(message) + "</p>";
+    sourcesBox.hidden = true;
+    meta.textContent = "";
+    result.hidden = false;
+  }
+</script>
+</body>
+</html>
