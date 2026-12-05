@@ -75,5 +75,6 @@ is around 1.5s. Interactive docs are at `/docs`. The tests mock the RAG call, so
 without hitting Gemini.
 
 ## Next
-Hybrid (keyword + vector) search for the near-ties, a CI check that fails if the hit rate
-drops, and a public deployment with a rate limit so visitors can't exhaust the API quota.
+- Retrieval reproduced in Snowflake SQL: [snowflake-vector-lab](https://github.com/darshankalyan/snowflake-vector-lab)
+- Hybrid (keyword + vector) search for the near-ties, a CI check that fails if the hit rate
+- drops, and a public deployment with a rate limit so visitors can't exhaust the API quota.
