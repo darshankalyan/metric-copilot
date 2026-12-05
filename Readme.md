@@ -74,7 +74,15 @@ About 5 of those 6.6 seconds are deliberate pauses for the free-tier rate limit;
 is around 1.5s. Interactive docs are at `/docs`. The tests mock the RAG call, so they run
 without hitting Gemini.
 
+## Limits
+
+- Documents are 471-740 characters, shorter than the 800-character chunk size, so retrieval is
+  effectively whole-document; chunk size was not really tested.
+
 ## Next
-- Retrieval reproduced in Snowflake SQL: [snowflake-vector-lab](https://github.com/darshankalyan/snowflake-vector-lab)
-- Hybrid (keyword + vector) search for the near-ties, a CI check that fails if the hit rate
-- drops, and a public deployment with a rate limit so visitors can't exhaust the API quota.
+
+- Retrieval reproduced in Snowflake SQL with identical results:
+  [snowflake-vector-lab](https://github.com/darshankalyan/snowflake-vector-lab)
+- Hybrid (keyword + vector) search for the near-ties.
+- A CI check that fails if the hit rate drops.
+- A public deployment with a rate limit so visitors can't exhaust the API quota.

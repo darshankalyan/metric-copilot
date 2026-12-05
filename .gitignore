@@ -4,3 +4,4 @@ __pycache__/
 index/
 .vscode/
 .pytest_cache/
+snowflake_export/
